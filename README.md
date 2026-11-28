@@ -10,6 +10,8 @@ Paperclip itself publishes no Go SDK.
 | --- | --- |
 | `rpc/` | The wire protocol: `Envelope` (a JSON-RPC 2.0 message that keeps every top-level member as raw JSON, so a forwarded message carries members this code does not know), the protocol's error codes, and `Conn`, one NDJSON stream with its own outbound request ids |
 | `worker/` | `Worker`: serves the host's requests with registered handlers, forwards the rest, and calls back into the host (state, config, secrets, agents, issues, events, execution log, database, logger) |
+| `manifest/` | The plugin manifest (`Manifest` and its parts), `Validate` and `ValidateJSON`, a Go port of the schema the host validates a manifest with at install time (`pluginManifestV1Schema`, which exists in TypeScript only), `WorkerOf`, and `WriteModule`, which writes the `dist/manifest.js` the host imports |
+| `plugintest/` | Test helpers for a plugin whose entrypoint is a JavaScript shim that starts a Go binary: `Fork` runs the shim as the host's worker manager does, and `AssertShimBudget` keeps the shim a shim. Linux only; `Fork` needs `node` |
 | `tools/<name>/` | One Go module per CI tool (`golangci-lint`, `svu`), pinned in its `go.mod` and verified by its `go.sum` |
 | `scripts/install-tools.sh` | Builds the pinned CI tools from `tools/` |
 
@@ -65,9 +67,20 @@ func main() {
 - A worker-to-host call must be made with the `context.Context` the handler received: `CallHost` echoes the invocation id in it, which is how the host resolves the company of the call. A call from a detached context loses that scope.
 - `AfterReply` runs a function once the handler's response has been written (a `shutdown` handler that exits needs it).
 
+## Manifest
+
+- `Validate(Manifest)` and `ValidateJSON([]byte)` return the issues of the schema, in the host's order and wording (zod 4), with the path of each. `Manifest` holds only the fields the port encodes; `ValidateJSON` reports any other member of a manifest as `Not covered by this validator`, so a new field needs its rules encoded from the Paperclip source first (`manifest/paperclip.go` names the release and the files it mirrors). An optional boolean is a `*bool`, so that `false` is told from absent.
+- The host's own `validateManifestCapabilities`, which checks the capabilities against what the manifest declares at install, is a separate check that is not reproduced.
+- `WriteModule(w, m)` writes `export default <the manifest as indented JSON>;` and a newline: the host `import()`s `dist/manifest.js` and reads its default export. A plugin directory is `package.json` (whose `paperclipPlugin.manifest` and `paperclipPlugin.worker` name the two files), `dist/manifest.js` and `dist/worker.js`; `WorkerOf` reads the worker out of `package.json`.
+- `manifest/testdata/golden.json` holds what Paperclip's own schema reports for each manifest of its cases. Record a case, or re-record the file for another Paperclip release, from `@paperclipai/shared` and the `zod` it resolves to, never from what the Go code prints.
+
+## Shim tests
+
+`plugintest.Fork(t, plugintest.Options{...})` starts `node <entrypoint>` the way the host's worker manager does (a socket pair on fd 3 named by `NODE_CHANNEL_FD`, a minimal environment, `PAPERCLIP_PLUGIN_ID`) and serves the host's end of the JSON-RPC stream: `Call` sends a request, `HostCall` answers what the worker asks the host, `CloseIPC` is the host disconnecting, `WaitExit` returns the exit status. A test is skipped when `node` is missing, or fails when the variable named by `Options.RequireNodeEnv` is `1`. `AssertShimBudget(t, path)` fails unless the shim is at most `MaxShimLines` lines and holds exactly one `spawn(`.
+
 ## Exported API
 
-`go doc github.com/nicodarge/paperclip-plugin-go/rpc` and `go doc github.com/nicodarge/paperclip-plugin-go/worker` list it.
+`go doc github.com/nicodarge/paperclip-plugin-go/rpc`, `.../worker`, `.../manifest` and `.../plugintest` list it.
 
 ## Releases
 
