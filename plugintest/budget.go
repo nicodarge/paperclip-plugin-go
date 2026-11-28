@@ -11,7 +11,8 @@ import (
 const MaxShimLines = 20
 
 // AssertShimBudget fails t unless the shim at path is at most MaxShimLines lines long and starts exactly one process,
-// that is holds exactly one "spawn(": a shim hands everything to a Go binary and does nothing else.
+// that is, holds exactly one "spawn(": a shim hands everything to a Go binary and does nothing else. The check is on the
+// text of the file: a "spawn(" in a comment or a string counts, and a line is whatever a newline ends.
 func AssertShimBudget(t testing.TB, path string) {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Clean(path))

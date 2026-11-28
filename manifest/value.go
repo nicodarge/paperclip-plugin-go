@@ -60,9 +60,9 @@ func parseValue(dec *json.Decoder) (any, error) {
 	if delim == '[' {
 		array := []any{}
 		for dec.More() {
-			item, err := parseValue(dec)
-			if err != nil {
-				return nil, err
+			item, itemErr := parseValue(dec)
+			if itemErr != nil {
+				return nil, itemErr
 			}
 			array = append(array, item)
 		}
@@ -71,14 +71,14 @@ func parseValue(dec *json.Decoder) (any, error) {
 	}
 	out := &object{values: map[string]any{}}
 	for dec.More() {
-		keyToken, err := dec.Token()
-		if err != nil {
-			return nil, fmt.Errorf("read JSON: %w", err)
+		keyToken, keyErr := dec.Token()
+		if keyErr != nil {
+			return nil, fmt.Errorf("read JSON: %w", keyErr)
 		}
 		key, _ := keyToken.(string)
-		value, err := parseValue(dec)
-		if err != nil {
-			return nil, err
+		value, valueErr := parseValue(dec)
+		if valueErr != nil {
+			return nil, valueErr
 		}
 		if _, seen := out.values[key]; !seen {
 			out.keys = append(out.keys, key)

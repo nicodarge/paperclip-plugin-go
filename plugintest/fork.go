@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"testing"
@@ -24,7 +25,8 @@ const (
 
 // Options describes the shim to fork.
 type Options struct {
-	// Entrypoint is the shim file node runs, the manifest's entrypoints.worker.
+	// Entrypoint is the shim file node runs, the manifest's entrypoints.worker; a relative path is resolved against the
+	// test's working directory, since the worker runs in a directory of its own.
 	Entrypoint string
 	// PluginID is PAPERCLIP_PLUGIN_ID, the plugin's manifest id.
 	PluginID string
@@ -33,7 +35,8 @@ type Options struct {
 	Node string
 	// RequireNodeEnv names the environment variable that turns a missing node into a failure; empty never does.
 	RequireNodeEnv string
-	// Env is appended to the environment the host gives a worker.
+	// Env is added to the environment the host gives a worker; where it repeats a variable the host sets, the host's
+	// value wins.
 	Env []string
 	// HostCall answers a request the worker sends the host and returns its result; nil answers every one with null.
 	HostCall func(req rpc.Envelope) any
@@ -87,29 +90,36 @@ func Fork(t testing.TB, o Options) *Shim {
 		}
 		t.Skipf("node is not available: %v", err)
 	}
+	entrypoint, err := filepath.Abs(o.Entrypoint)
+	if err != nil {
+		t.Fatal(err)
+	}
 	pair, err := syscall.Socketpair(syscall.AF_UNIX, syscall.SOCK_STREAM|syscall.SOCK_CLOEXEC, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	host, child := os.NewFile(uintptr(pair[0]), "ipc-host"), os.NewFile(uintptr(pair[1]), "ipc-child")
+	// Closes both ends when Start fails; closing a file twice is harmless.
+	t.Cleanup(func() { _ = host.Close(); _ = child.Close() })
 	s := &Shim{ipc: host, stderr: &lockedBuffer{}, exited: make(chan struct{}), answer: o.HostCall}
 	s.cmd = &exec.Cmd{
 		Path:        node,
-		Args:        []string{node, o.Entrypoint},
+		Args:        []string{node, entrypoint},
 		Dir:         t.TempDir(),
 		ExtraFiles:  []*os.File{child},
 		Stderr:      s.stderr,
 		SysProcAttr: &syscall.SysProcAttr{Setpgid: true},
 		WaitDelay:   5 * time.Second,
-		Env: append([]string{
-			"PATH=" + os.Getenv("PATH"),
+		// exec keeps the last of a repeated variable, so the host's values come after the caller's.
+		Env: append(append([]string{}, o.Env...),
+			"PATH="+os.Getenv("PATH"),
 			"NODE_PATH=",
-			"PAPERCLIP_PLUGIN_ID=" + o.PluginID,
+			"PAPERCLIP_PLUGIN_ID="+o.PluginID,
 			"NODE_ENV=production",
 			"TZ=UTC",
 			"NODE_CHANNEL_FD=3",
 			"NODE_CHANNEL_SERIALIZATION_MODE=json",
-		}, o.Env...),
+		),
 	}
 	stdin, err := s.cmd.StdinPipe()
 	if err != nil {

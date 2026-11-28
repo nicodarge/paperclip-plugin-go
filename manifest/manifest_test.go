@@ -91,7 +91,7 @@ func TestRefusesWhatItDoesNotEncode(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if status := run([]byte(base+extra+"}"), goldenWorker, &stdout, &stderr); status != 1 {
+			if status := run([]byte(base+extra+"}"), &stdout, &stderr); status != 1 {
 				t.Fatalf("status = %d, want 1\nstdout:\n%s\nstderr:\n%s", status, stdout.String(), stderr.String())
 			}
 			if !strings.Contains(stderr.String(), "Not covered by this validator") {
@@ -100,7 +100,7 @@ func TestRefusesWhatItDoesNotEncode(t *testing.T) {
 		})
 	}
 	var stdout, stderr bytes.Buffer
-	if status := run([]byte(base+"}"), goldenWorker, &stdout, &stderr); status != 0 {
+	if status := run([]byte(base+"}"), &stdout, &stderr); status != 0 {
 		t.Fatalf("the manifest without the extra field: status = %d, want 0\nstderr:\n%s", status, stderr.String())
 	}
 }
@@ -108,7 +108,7 @@ func TestRefusesWhatItDoesNotEncode(t *testing.T) {
 func TestRefusesAManifestThatIsNotAJSONObject(t *testing.T) {
 	for _, manifest := range []string{"", "{", "[]", `"x"`, "null", "{} {}"} {
 		var stdout, stderr bytes.Buffer
-		if status := run([]byte(manifest), goldenWorker, &stdout, &stderr); status != 1 || stdout.Len() != 0 {
+		if status := run([]byte(manifest), &stdout, &stderr); status != 1 || stdout.Len() != 0 {
 			t.Errorf("run(%q) = %d with stdout %q, want 1 and no stdout", manifest, status, stdout.String())
 		}
 		if issues, err := ValidateJSON([]byte(manifest)); err == nil {

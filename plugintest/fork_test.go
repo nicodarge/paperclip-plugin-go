@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -61,7 +62,7 @@ func helperWorker() int {
 				if err != nil {
 					return
 				}
-				reply(req, json.RawMessage(resp["result"]))
+				reply(req, resp["result"])
 			}()
 		case "exit":
 			reply(req, nil)
@@ -83,13 +84,20 @@ func helper(extra ...string) Options {
 }
 
 func TestForkGivesTheWorkerTheEnvironmentOfTheHost(t *testing.T) {
-	s := Fork(t, helper("PLUGINTEST_EXTRA=1"))
+	s := Fork(t, helper("PLUGINTEST_EXTRA=1", "PAPERCLIP_PLUGIN_ID=another.plugin"))
 	var got map[string]string
 	if err := json.Unmarshal(s.Call(t, "env", nil)["result"], &got); err != nil {
 		t.Fatal(err)
 	}
+	entrypoint, err := filepath.Abs("worker.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(got["entrypoint"]) {
+		t.Errorf("entrypoint = %q, want an absolute path", got["entrypoint"])
+	}
 	want := map[string]string{
-		"entrypoint": "worker.js", "pluginID": "example.plugin", "channelFD": "3", "serialization": "json",
+		"entrypoint": entrypoint, "pluginID": "example.plugin", "channelFD": "3", "serialization": "json",
 		"nodeEnv": "production", "extra": "1", "home": "",
 	}
 	for key, value := range want {

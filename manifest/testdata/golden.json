@@ -1,5 +1,5 @@
 {
-  "recordedWith": "the JavaScript validator this package replaced, run through @paperclipai/shared 2026.1117.0 under zod 4.6.7 on each manifest of cases, with the package.json naming ./dist/worker.js; issues keep the path and message of each zod issue",
+  "recordedWith": "Paperclip's pluginManifestV1Schema from @paperclipai/shared 2026.1117.0 under zod 4.6.7, run on each manifest of cases with the package.json naming ./dist/worker.js; issues keep the path and message of each zod issue",
   "cases": [
     {
       "name": "real manifest",
