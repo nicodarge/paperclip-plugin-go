@@ -71,7 +71,7 @@ repos:
         types: [go]
 
   - repo: https://github.com/nicodarge/go-tools
-    rev: v0.4.1
+    rev: v0.8.5
     hooks:
       - id: golangci-config-guard
       - id: go-no-suppression
