@@ -17,7 +17,7 @@ Paperclip itself publishes no Go SDK.
 
 ## Protocol version
 
-Written against the Paperclip release and commit named in the header of [`manifest/paperclip.go`](manifest/paperclip.go), the host deployed on 2026-11-20: the error codes, method names and message shapes follow `packages/plugins/sdk/src/` of that commit, and the helpers for events, the execution log, the lifecycle and `issues.list` were checked against its `worker-rpc-host.ts` and `server/src/services/`. The conformance run that drives the real Paperclip worker manager against a plugin lives in `gro-bridge`, not here; this repository's tests exercise the worker against an in-process host.
+Written against the Paperclip release the host ran on 2026-11-20 (tag and commit in [`worker/worker.go`](worker/worker.go)): the error codes, method names and message shapes follow `packages/plugins/sdk/src/` of that commit, and the helpers for events, the execution log, the lifecycle and `issues.list` were checked against its `worker-rpc-host.ts` and `server/src/services/`. The conformance run that drives the real Paperclip worker manager against a plugin lives in `gro-bridge`, not here; this repository's tests exercise the worker against an in-process host.
 
 ## Usage
 
