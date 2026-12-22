@@ -1,5 +1,9 @@
 // Package worker is the worker side of the Paperclip plugin protocol: what
 // @paperclipai/plugin-sdk's startWorkerRpcHost does for a TypeScript plugin.
+//
+// The protocol follows packages/plugins/sdk/src/ of
+// github.com/paperclipai/paperclip at the tag v2026.1117.0 (commit
+// c0f132898d2a2677312d8c72096187b27a3d9a38).
 package worker
 
 import (
