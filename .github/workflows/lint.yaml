@@ -31,7 +31,6 @@ jobs:
         with:
           # renovate: datasource=github-releases depName=astral-sh/uv
           version: 0.14.0
-          # No file here to key the cache on; setup-uv warns about it on every run.
           enable-cache: false
       - name: Cache the pre-commit hook environments
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
