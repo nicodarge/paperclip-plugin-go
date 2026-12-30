@@ -101,7 +101,7 @@ Every workflow runs on GitHub-hosted `ubuntu-latest` runners and holds no secret
 | `lint.yaml` | pull requests | The pre-commit linters and guards (`manual` stage) over the whole tree, as a backstop for the commit-stage hooks (job `lint`) |
 | `release.yaml` | push to `production` | The release described above |
 
-Renovate (`renovate.json`) bumps GitHub Actions, the CI tool modules and the pre-commit hooks every Monday and merges patch and minor updates once CI is green. A major, a `0.x` or a prerelease update stays open for a person.
+Renovate (`renovate.json`) bumps the `go` directive of the root `go.mod`, GitHub Actions, the CI tool modules and the pre-commit hooks every Monday and merges patch and minor updates once CI is green. A major, a `0.x` or a prerelease update stays open for a person.
 
 ## Development
 

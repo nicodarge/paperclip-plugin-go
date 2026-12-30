@@ -64,6 +64,22 @@
       ],
       "matchCurrentVersion": "!/^[^0-9]*0(\\.|$)|-/",
       "automerge": true
+    },
+    {
+      "description": "CI installs Go from the root go.mod and a pre-commit hook or tool bump may require the latest release: Renovate leaves a go directive alone unless told to bump it",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchFileNames": [
+        "go.mod"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "rangeStrategy": "bump"
     }
   ],
   "pre-commit": {
